@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="google-site-verification" content="6AMjsPsfXPonLjXRR-ehk3hJteM8GWB4ZG1SLQJspec" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edirear's Weather</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Ad Overlay Styles */
+        #ad-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 20, 0.95);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+        
+        .ad-container {
+            background: rgba(30, 30, 50, 0.9);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(100, 100, 255, 0.2);
+        }
+        
+        .ad-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #4cc9f0;
+            font-weight: 600;
+        }
+        
+        .ad-content {
+            background: rgba(20, 20, 40, 0.7);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            min-height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(100, 100, 255, 0.1);
+        }
+        
+        .skip-btn {
+            background: linear-gradient(45deg, #4361ee, #3a0ca3);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(67, 97, 238, 0.3);
+        }
+        
+        .skip-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        .skip-btn:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(67, 97, 238, 0.4);
+        }
+        
+        .timer {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #aaa;
+        }
+        
+        /* App Styles */
+        .app-container {
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .app-container.visible {
+            opacity: 1;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-top: 20px;
+        }
+        
+        .app-title {
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(45deg, #4cc9f0, #4361ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+        
+        .app-subtitle {
+            font-size: 14px;
+            color: #aaa;
+        }
+        
+        .search-container {
+            position: relative;
+            margin-bottom: 30px;
+        }
+        
+        .search-bar {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            border-radius: 50px;
+            border: none;
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            font-size: 16px;
+            backdrop-filter: blur(10px);
+            outline: none;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(100, 100, 255, 0.1);
+        }
+        
+        .search-bar:focus {
+            background: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 0 15px rgba(67, 97, 238, 0.3);
+            border: 1px solid rgba(100, 100, 255, 0.3);
+        }
+        
+        .search-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(45deg, #4361ee, #3a0ca3);
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .search-btn:hover {
+            transform: translateY(-50%) scale(1.1);
+            box-shadow: 0 0 10px rgba(67, 97, 238, 0.5);
+        }
+        
+        .weather-card {
+            background: rgba(30, 30, 50, 0.7);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(100, 100, 255, 0.1);
+        }
+        
+        .location {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            color: white;
+        }
+        
+        .location i {
+            margin-right: 10px;
+            color: #4cc9f0;
+        }
+        
+        .date {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 20px;
+        }
+        
+        .temperature {
+            font-size: 64px;
+            font-weight: bold;
+            margin: 20px 0;
+            text-align: center;
+            background: linear-gradient(45deg, #4cc9f0, #4361ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .weather-description {
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 20px;
+            text-transform: capitalize;
+            color: white;
+        }
+        
+        .weather-icon {
+            text-align: center;
+            font-size: 80px;
+            margin: 10px 0;
+            color: #4cc9f0;
+        }
+        
+        .details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .detail-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(100, 100, 255, 0.1);
+        }
+        
+        .detail-label {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        
+        .detail-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+            color: #aaa;
+        }
+        
+        .error {
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 0, 0, 0.1);
+            border-radius: 15px;
+            margin-top: 20px;
+            color: #ff5555;
+            border: 1px solid rgba(255, 0, 0, 0.2);
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: auto;
+            padding: 20px 0;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        /* TikTok-like animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .weather-card {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        /* Pulse animation for temperature */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .temperature {
+            animation: pulse 2s infinite;
+        }
+        
+        /* Responsive design */
+        @media (max-width: 480px) {
+            .app-container {
+                padding: 15px;
+            }
+            
+            .temperature {
+                font-size: 56px;
+            }
+            
+            .weather-icon {
+                font-size: 70px;
+            }
+            
+            .ad-container {
+                padding: 20px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Ad Overlay -->
+    <div id="ad-overlay">
+        <div class="ad-container">
+            <h2 class="ad-title">Advertisement</h2>
+            <div class="ad-content">
+                <div id="ad-slot">
+                    <!-- Ad will be loaded here -->
+                    <p>Loading advertisement...</p>
+                </div>
+            </div>
+            <button class="skip-btn" id="skip-btn" disabled>Skip Ad (5s)</button>
+            <div class="timer" id="timer">Ad will be skipped in 5 seconds</div>
+        </div>
+    </div>
+    
+    <!-- Weather App -->
+    <div class="app-container" id="app-container">
+        <div class="header">
+            <h1 class="app-title">Edirear's Weather</h1>
+            <p class="app-subtitle">Real-time weather information</p>
+        </div>
+        
+        <div class="search-container">
+            <input type="text" class="search-bar" id="search-input" placeholder="Search for a city...">
+            <button class="search-btn" id="search-btn">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+        
+        <div id="weather-container">
+            <div class="loading" id="loading">
+                <i class="fas fa-spinner fa-spin"></i> Loading weather data...
+            </div>
+        </div>
+        
+        <div class="footer">
+            Powered by WeatherAPI.com | Edirear's Weather App
+        </div>
+    </div>
+
+    <script>
+        // Ad functionality
+        const adOverlay = document.getElementById('ad-overlay');
+        const skipBtn = document.getElementById('skip-btn');
+        const timerElement = document.getElementById('timer');
+        const appContainer = document.getElementById('app-container');
+        let countdown = 5;
+        let countdownInterval;
+        
+        // Start the ad countdown
+        function startAdCountdown() {
+            countdownInterval = setInterval(() => {
+                countdown--;
+                timerElement.textContent = `Ad will be skipped in ${countdown} seconds`;
+                skipBtn.textContent = `Skip Ad (${countdown}s)`;
+                
+                if (countdown <= 0) {
+                    clearInterval(countdownInterval);
+                    skipBtn.disabled = false;
+                    skipBtn.textContent = 'Skip Ad';
+                    timerElement.textContent = 'Ad can now be skipped';
+                }
+            }, 1000);
+        }
+        
+        // Skip the ad and show the app
+        function skipAd() {
+            clearInterval(countdownInterval);
+            adOverlay.style.display = 'none';
+            appContainer.classList.add('visible');
+            
+            // Load initial weather data
+            getWeatherData('London');
+        }
+        
+        // Event listener for skip button
+        skipBtn.addEventListener('click', skipAd);
+        
+        // Load the ad script
+        function loadAdScript() {
+            const script = document.createElement('script');
+            script.type = 'text/javascript';
+            script.src = '//pl28124430.effectivegatecpm.com/c8/d7/b3/c8d7b3087a5932c5336a929a8df17790.js';
+            document.getElementById('ad-slot').appendChild(script);
+            
+            // Start countdown after ad is loaded (simulated with timeout)
+            setTimeout(() => {
+                startAdCountdown();
+            }, 1000);
+        }
+        
+        // Initialize ad when page loads
+        window.addEventListener('load', loadAdScript);
+        
+        // Weather app functionality
+        // API configuration
+        const API_KEY = 'ed2e3845bac0441c8a9152516253003';
+        const BASE_URL = 'https://api.weatherapi.com/v1/current.json';
+        
+        // DOM elements
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const weatherContainer = document.getElementById('weather-container');
+        const loadingElement = document.getElementById('loading');
+        
+        // Search functionality
+        searchBtn.addEventListener('click', () => {
+            const location = searchInput.value.trim();
+            if (location) {
+                getWeatherData(location);
+            }
+        });
+        
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const location = searchInput.value.trim();
+                if (location) {
+                    getWeatherData(location);
+                }
+            }
+        });
+        
+        // Fetch weather data from API
+        async function getWeatherData(location) {
+            showLoading();
+            
+            try {
+                const response = await fetch(`${BASE_URL}?key=${API_KEY}&q=${location}&aqi=no`);
+                
+                if (!response.ok) {
+                    throw new Error('Weather data not found');
+                }
+                
+                const data = await response.json();
+                displayWeatherData(data);
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+        
+        // Display weather data
+        function displayWeatherData(data) {
+            const { location, current } = data;
+            
+            // Get weather icon based on condition code
+            const weatherIcon = getWeatherIcon(current.condition.code, current.is_day);
+            
+            const weatherHTML = `
+                <div class="weather-card">
+                    <div class="location">
+                        <i class="fas fa-map-marker-alt"></i>
+                        ${location.name}, ${location.country}
+                    </div>
+                    <div class="date">${formatDate(location.localtime)}</div>
+                    
+                    <div class="weather-icon">${weatherIcon}</div>
+                    <div class="temperature">${Math.round(current.temp_c)}°C</div>
+                    <div class="weather-description">${current.condition.text}</div>
+                    
+                    <div class="details">
+                        <div class="detail-item">
+                            <div class="detail-label">Feels Like</div>
+                            <div class="detail-value">${Math.round(current.feelslike_c)}°C</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Humidity</div>
+                            <div class="detail-value">${current.humidity}%</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Wind Speed</div>
+                            <div class="detail-value">${current.wind_kph} km/h</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Pressure</div>
+                            <div class="detail-value">${current.pressure_mb} hPa</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            weatherContainer.innerHTML = weatherHTML;
+        }
+        
+        // Show loading state
+        function showLoading() {
+            weatherContainer.innerHTML = `
+                <div class="loading" id="loading">
+                    <i class="fas fa-spinner fa-spin"></i> Loading weather data...
+                </div>
+            `;
+        }
+        
+        // Show error message
+        function showError(message) {
+            weatherContainer.innerHTML = `
+                <div class="error">
+                    <i class="fas fa-exclamation-triangle"></i> ${message}
+                </div>
+            `;
+        }
+        
+        // Format date
+        function formatDate(dateString) {
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            return new Date(dateString).toLocaleDateString('en-US', options);
+        }
+        
+        // Get weather icon based on condition code
+        function getWeatherIcon(code, isDay) {
+            // Weather condition codes from WeatherAPI
+            // You can expand this with more specific icons
+            if (code === 1000) { // Sunny
+                return isDay ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+            } else if (code === 1003 || code === 1006) { // Partly cloudy
+                return isDay ? '<i class="fas fa-cloud-sun"></i>' : '<i class="fas fa-cloud-moon"></i>';
+            } else if (code === 1009 || code === 1030) { // Cloudy or mist
+                return '<i class="fas fa-cloud"></i>';
+            } else if (code >= 1063 && code <= 1201) { // Rain
+                return '<i class="fas fa-cloud-rain"></i>';
+            } else if (code >= 1204 && code <= 1237) { // Snow
+                return '<i class="fas fa-snowflake"></i>';
+            } else if (code >= 1240 && code <= 1264) { // Rain and snow
+                return '<i class="fas fa-cloud-meatball"></i>';
+            } else if (code >= 1273 && code <= 1282) { // Thunderstorm
+                return '<i class="fas fa-bolt"></i>';
+            } else {
+                return '<i class="fas fa-cloud"></i>';
+            }
+        }
+    </script>
+</body>
+</html>
